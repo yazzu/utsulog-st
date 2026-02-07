@@ -2,7 +2,7 @@ import glob
 import subprocess
 import os # osモジュールを追加
 
-video_dir = os.environ.get("VIDEOFILES_DIR")
+video_dir = os.environ.get("SAMBA_VIDEOFILES_DIR")
 videos = glob.glob(f"{video_dir}/*.mp4")
 
 # --- 変換後のMP3を保存するフォルダを作成 ---

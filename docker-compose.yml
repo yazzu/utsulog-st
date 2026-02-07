@@ -8,6 +8,7 @@ services:
       - VIDEOFILES_DIR=/app/data/videofiles
       - AUDIOS_DIR=/app/data/audios
       - VIDEOS_NDJSON=/app/data/videos/videos.ndjson # 動画リストNDJSON
+      - SAMBA_VIDEOFILES_DIR=/mnt/miniutsuro/utsulog-data/videofiles # sambaネットワークフォルダ
     volumes:
       # 現在のディレクトリをコンテナ内の /app にマウント
       - .:/app

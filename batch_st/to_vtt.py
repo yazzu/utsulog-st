@@ -17,7 +17,7 @@ def to_vtt(mp3_file, output_file=None):
 
     print(f"Processing {mp3_file}")
 
-    model = stable_whisper.load_faster_whisper('large-v3')
+    model = stable_whisper.load_faster_whisper('large-v3', compute_type="auto")
     result = model.transcribe(mp3_file,
         language='ja',
         vad_filter=True,

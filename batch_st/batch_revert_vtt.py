@@ -6,13 +6,16 @@ import logging
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
-def batch_revert_vtt(fixed_dir, vtt_dir):
+def batch_revert_vtt(vtt_dir, fixed_dir, output_vtt_dir):
     # Check if directories exist
+    if not os.path.isdir(vtt_dir):
+        logging.error(f"VTT directory {vtt_dir} not found.")
+        return
     if not os.path.isdir(fixed_dir):
         logging.error(f"Fixed directory {fixed_dir} not found.")
         return
-    if not os.path.isdir(vtt_dir):
-        logging.error(f"VTT directory {vtt_dir} not found.")
+    if not os.path.isdir(output_vtt_dir):
+        logging.error(f"Output VTT directory {output_vtt_dir} not found.")
         return
 
     # Find all _fixed.txt files in the fixed_dir
@@ -42,21 +45,14 @@ def batch_revert_vtt(fixed_dir, vtt_dir):
         basename = filename[:-10] # remove "_fixed.txt"
         
         # Expected paths
-        strip_file = os.path.join(fixed_dir, f"{basename}_strip.txt")
         vtt_file = os.path.join(vtt_dir, f"{basename}.vtt")
-        
-        # Check existence
-        if not os.path.exists(strip_file):
-            logging.warning(f"Strip file {strip_file} not found. Skipping {basename}...")
-            continue
             
         if not os.path.exists(vtt_file):
             logging.warning(f"VTT file {vtt_file} not found. Skipping {basename}...")
             continue
             
-        # Output check (revert_vtt.py saves to {basename}_fixed.vtt in CWD)
-        # We will run subprocess with cwd=vtt_dir, so output will be in vtt_dir
-        output_vtt = os.path.join(vtt_dir, f"{basename}_fixed.vtt")
+        # Output check (revert_vtt.py saves to {basename}_fixed.vtt in output_vtt_folder)
+        output_vtt = os.path.join(output_vtt_dir, f"{basename}_fixed.vtt")
         
         if os.path.exists(output_vtt):
             logging.info(f"Skip: {output_vtt} already exists.")
@@ -66,19 +62,19 @@ def batch_revert_vtt(fixed_dir, vtt_dir):
         
         try:
             # Run revert_vtt.py as a subprocess
-            # Usage: python revert_vtt.py <original_vtt> <fixed_txt> [strip_txt]
+            # Usage: python revert_vtt.py <original_vtt> <txt_folder> <output_vtt_folder>
             
             # Use absolute paths
             vtt_abs_path = os.path.abspath(vtt_file)
-            fixed_abs_path = os.path.abspath(fixed_file)
-            strip_abs_path = os.path.abspath(strip_file)
+            fixed_dir_abs_path = os.path.abspath(fixed_dir)
+            vtt_dir_abs_path = os.path.abspath(vtt_dir)
             
             cmd = [
                 sys.executable,
                 revert_vtt_script,
                 vtt_abs_path,
-                fixed_abs_path,
-                strip_abs_path
+                fixed_dir_abs_path,
+                vtt_dir_abs_path
             ]
             
             result = subprocess.run(
@@ -113,8 +109,9 @@ if __name__ == "__main__":
     )
 
     if len(sys.argv) < 3:
-        logging.error("Usage: python batch_revert_vtt.py <fixed_dir> <vtt_dir>")
+        logging.error("Usage: python batch_revert_vtt.py <vtt_dir> <fixed_dir> <output_vtt_dir>")
     else:
-        fixed_dir = sys.argv[1]
-        vtt_dir = sys.argv[2]
-        batch_revert_vtt(fixed_dir, vtt_dir)
+        vtt_dir = sys.argv[1]
+        fixed_dir = sys.argv[2]
+        output_vtt_dir = sys.argv[3]
+        batch_revert_vtt(vtt_dir, fixed_dir, output_vtt_dir)
