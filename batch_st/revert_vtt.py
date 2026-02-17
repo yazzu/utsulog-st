@@ -31,42 +31,30 @@ def parse_tagged_file(path):
         return None
     return mapping
 
-def revert_vtt(original_vtt_path, txt_folder_path, output_vtt_folder_path):
+def revert_vtt(original_vtt_path, fixed_txt_path, strip_txt_path, output_vtt_path):
     """
     Reverts a VTT file using fixed and strip text files.
     
     Args:
         original_vtt_path: Path to the original VTT file
-        txt_folder_path: Folder containing _fixed.txt and _strip.txt files
-        output_vtt_folder_path: Folder where _fixed.fixed_vtt will be saved
+        fixed_txt_path: Fixed text file path
+        strip_txt_path: Strip text file path
+        output_vtt_path: Output VTT file path
     """
     if not os.path.exists(original_vtt_path):
         print(f"Error: VTT file {original_vtt_path} not found.")
         return
-    if not os.path.isdir(txt_folder_path):
-        print(f"Error: Text folder {txt_folder_path} not found.")
+    if not os.path.exists(fixed_txt_path):
+        print(f"Error: Fixed text file {fixed_txt_path} not found.")
         return
-    if not os.path.isdir(output_vtt_folder_path):
-        print(f"Error: Output folder {output_vtt_folder_path} not found.")
+    if not os.path.exists(strip_txt_path):
+        print(f"Error: Strip text file {strip_txt_path} not found.")
         return
-
-    basename = os.path.splitext(os.path.basename(original_vtt_path))[0]
-    
-    # Build paths for _fixed.txt and _strip.txt in the txt folder
-    fixed_txt_path = os.path.join(txt_folder_path, f"{basename}_fixed.txt")
-    strip_txt_path = os.path.join(txt_folder_path, f"{basename}_strip.txt")
-    
-    # Output path with _fixed.vtt suffix
-    output_vtt_path = os.path.join(output_vtt_folder_path, f"{basename}_fixed.vtt")
-    
     if os.path.exists(output_vtt_path):
         print(f"Error: Output file {output_vtt_path} already exists.")
         return
 
-    if not os.path.exists(fixed_txt_path):
-        print(f"Error: Fixed text file {fixed_txt_path} not found.")
-        return
-    
+    basename = os.path.splitext(os.path.basename(original_vtt_path))[0]
     strip_map = {}
     if os.path.exists(strip_txt_path):
         strip_map = parse_tagged_file(strip_txt_path)
@@ -129,11 +117,12 @@ def revert_vtt(original_vtt_path, txt_folder_path, output_vtt_folder_path):
     print(f"Skipped/Unchanged lines: {skipped_count}")
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        print("Usage: python revert_vtt.py <original_vtt> <fixed_txt_and_strip_txt_folder> <output_fixed_vtt_folder>")
+    if len(sys.argv) < 5:
+        print("Usage: python revert_vtt.py <original_vtt> <fixed_txt> <strip_txt> <output_fixed_vtt>")
         print("  - <original_vtt>: Original VTT file path")
-        print("  - <fixed_txt_and_strip_txt_folder>: Folder containing {basename}_fixed.txt and {basename}_strip.txt")
-        print("  - <output_fixed_vtt_folder>: Output folder for {basename}_fixed.fixed_vtt")
+        print("  - <fixed_txt>: Fixed text file path")
+        print("  - <strip_txt>: Strip text file path")
+        print("  - <output_fixed_vtt>: Output VTT file path")
     else:
-        revert_vtt(sys.argv[1], sys.argv[2], sys.argv[3])
+        revert_vtt(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4])
 

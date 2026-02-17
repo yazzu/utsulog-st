@@ -43,7 +43,11 @@ def batch_revert_vtt(vtt_dir, fixed_dir, output_vtt_dir):
             continue
             
         basename = filename[:-10] # remove "_fixed.txt"
-        
+        strip_txt_abs_path = os.path.abspath(os.path.join(fixed_dir, f"{basename}_strip.txt"))
+        if not os.path.exists(strip_txt_abs_path):
+            logging.warning(f"Strip text file {strip_txt_abs_path} not found. Skipping {basename}...")
+            continue
+
         # Expected paths
         vtt_file = os.path.join(vtt_dir, f"{basename}.vtt")
             
@@ -66,14 +70,15 @@ def batch_revert_vtt(vtt_dir, fixed_dir, output_vtt_dir):
             
             # Use absolute paths
             vtt_abs_path = os.path.abspath(vtt_file)
-            fixed_dir_abs_path = os.path.abspath(fixed_dir)
-            vtt_dir_abs_path = os.path.abspath(vtt_dir)
+            fixed_txt_abs_path = os.path.abspath(fixed_file)
+            vtt_dir_abs_path = os.path.abspath(output_vtt)
             
             cmd = [
                 sys.executable,
                 revert_vtt_script,
                 vtt_abs_path,
-                fixed_dir_abs_path,
+                fixed_txt_abs_path,
+                strip_txt_abs_path,
                 vtt_dir_abs_path
             ]
             

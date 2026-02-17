@@ -7,11 +7,5 @@ __pycache__/
 instraction.txt
 *.log
 test/*
-data/audios/*
-data/bad_audios/*
-data/vtt/*
-data/videos/*
-data/vtt_bad/*
-data/vtt_fix/*
-data/json/*
+data/*
 batch_wordlist/dictionary/*
