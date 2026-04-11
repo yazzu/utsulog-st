@@ -46,35 +46,31 @@ def clean_author_name(name):
     return name
 
 
-def extract_payed_listener(
-    input_dir='/mnt/f/Dev/utsulog/chat_logs/chat_logs_processed',
-    output_file='paid_listener.txt'
-):
+def extract_payed_listener():
     """
     Extract paid listener names from chat logs.
-
-    Args:
-        input_dir: Path to the directory containing JSON files
-        output_file: Path to output the extracted listener names
-    
     Returns:
         bool: True if successful, False otherwise
     """
+
     # Target message types
     target_types = {'paid_message', 'sponsorships_gift_purchase_announcement'}
     
     # Check if input directory exists
+    input_dir = os.environ.get("CHAT_LOGS")
     if not os.path.isdir(input_dir):
         print(f"Error: Input directory {input_dir} not found.")
         return False
-    
+
+    output_file = os.path.join(os.environ.get("DICTIONARY"), "paid_listener.txt")
+
     # Find all JSON files
-    json_files = glob.glob(os.path.join(input_dir, '*.json'))
+    json_files = glob.glob(os.path.join(input_dir, '*.ndjson'))
     if not json_files:
-        print(f"Error: No JSON files found in {input_dir}")
+        print(f"Error: No NDJSON files found in {input_dir}")
         return False
     
-    print(f"Found {len(json_files)} JSON files.")
+    print(f"Found {len(json_files)} NDJSON files.")
     
     # Set to store unique author names
     author_names = set()
@@ -129,13 +125,4 @@ def extract_payed_listener(
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 1:
-        # Default usage
-        extract_payed_listener()
-    elif len(sys.argv) == 2:
-        extract_payed_listener(sys.argv[1])
-    elif len(sys.argv) == 3:
-        extract_payed_listener(sys.argv[1], sys.argv[2])
-    else:
-        print("Usage: python extract_payed_listener.py [input_dir] [output_file]")
-        print("  Default: python extract_payed_listener.py /mnt/f/Dev/utsulog/chat_logs/chat_logs_processed paid_listener.txt")
+    extract_payed_listener()

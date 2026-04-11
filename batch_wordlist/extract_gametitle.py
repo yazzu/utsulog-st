@@ -1,169 +1,129 @@
 import os
-import sys
 import json
-from google import genai
-from google.genai import types
-from google.genai.types import HttpOptions
+import re
 
+def load_exclude_keywords(file_path):
+    """Load exclusion keywords from a file."""
+    if not os.path.exists(file_path):
+        print(f"Warning: Exclude file {file_path} not found.")
+        return set()
+    with open(file_path, 'r', encoding='utf-8') as f:
+        return {line.strip() for line in f if line.strip()}
 
-def extract_gametitle(input_file='videos/videos.ndjson', output_file='game_title.txt'):
+def load_replace_keywords(file_path):
+    """Load replacement mappings from a TSV file."""
+    if not os.path.exists(file_path):
+        print(f"Warning: Replace file {file_path} not found.")
+        return {}
+    replacements = {}
+    with open(file_path, 'r', encoding='utf-8') as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith('#'):
+                continue
+            parts = line.split('\t')
+            if len(parts) >= 2:
+                replacements[parts[0].strip()] = parts[1].strip()
+    return replacements
+
+def main():
     """
-    Extract game titles from video titles using Gemini API.
+    Extract game titles from NDJSON file based on 【】 brackets and hashtags.
+    """
+    input_file = os.environ.get("VIDEOS_NDJSON")
+    dictionary_dir = os.environ.get("DICTIONARY", "batch_wordlist/dictionary")
+    output_file = os.path.join(dictionary_dir, "03_game_title.txt")
     
-    Args:
-        input_file: Path to the videos.ndjson file
-        output_file: Path to output the extracted game titles
-    """
-    # Check if input file exists
+    if not input_file:
+        print("Error: VIDEOS_NDJSON environment variable is not set.")
+        return
+    if not output_file:
+        print("Error: GAME_TITLE environment variable is not set.")
+        return
+        
     if not os.path.exists(input_file):
         print(f"Error: Input file {input_file} not found.")
-        return False
+        return
+
+    # Load external dictionaries
+    exclude_file = os.environ.get("EXCLUDE_KEYWORDS")
+    replace_file = os.environ.get("REPLACE_KEYWORDS")
     
-    # Check if output file already exists
-    if os.path.exists(output_file):
-        print(f"Error: Output file {output_file} already exists.")
-        return False
+    exclude_keywords = load_exclude_keywords(exclude_file)
+    replace_keywords = load_replace_keywords(replace_file)
+
+    game_titles = set()
     
-    # Get API Key
-    api_key = os.environ.get("GEMINI_API_KEY")
-    if not api_key:
-        print("Error: GEMINI_API_KEY environment variable is not set.")
-        return False
+    print(f"Reading from {input_file}...")
     
-    TIMEOUT_SECONDS = os.environ.get("TIMEOUT_SECONDS")
-    if not TIMEOUT_SECONDS:
-        print("Warning: TIMEOUT_SECONDS environment variable is not set. Defaulting to 5 minutes.")
-        TIMEOUT_SECONDS = 5 * 60 * 1000  # 5 minutes
-    
-    # Read the NDJSON file
-    titles = []
     try:
+        count = 0
         with open(input_file, 'r', encoding='utf-8') as f:
             for line in f:
                 line = line.strip()
-                if line:
-                    try:
-                        obj = json.loads(line)
-                        if 'title' in obj:
-                            titles.append(obj['title'])
-                    except json.JSONDecodeError as e:
-                        print(f"Warning: Failed to parse JSON line: {e}")
-                        continue
-    except Exception as e:
-        print(f"Error reading input file: {e}")
-        return False
-    
-    if not titles:
-        print("Error: No titles found in input file.")
-        return False
-    
-    print(f"Found {len(titles)} video titles.")
-    
-    # Initialize Gemini Client
-    print("Initializing Gemini Client...")
-    client = genai.Client(api_key=api_key, http_options=HttpOptions(timeout=TIMEOUT_SECONDS))
-    
-    # Safety settings
-    safety_settings = [
-        types.SafetySetting(
-            category=types.HarmCategory.HARM_CATEGORY_HARASSMENT,
-            threshold=types.HarmBlockThreshold.BLOCK_NONE,
-        ),
-        types.SafetySetting(
-            category=types.HarmCategory.HARM_CATEGORY_HATE_SPEECH,
-            threshold=types.HarmBlockThreshold.BLOCK_NONE,
-        ),
-        types.SafetySetting(
-            category=types.HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
-            threshold=types.HarmBlockThreshold.BLOCK_NONE,
-        ),
-        types.SafetySetting(
-            category=types.HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
-            threshold=types.HarmBlockThreshold.BLOCK_NONE,
-        ),
-    ]
-    
-    # System instruction for game title extraction
-    system_instruction = """あなたはYouTube動画のタイトルからゲームタイトルを抽出する専門家です。
+                if not line:
+                    continue
+                try:
+                    data = json.loads(line)
+                    title = data.get("title", "")
+                    count += 1
+                    
+                    # Extract matches within 【】
+                    all_matches = re.findall(r"【(.*?)】", title)
+                    
+                    for match in all_matches:
+                        # Split by "/" or "／" if present
+                        parts = re.split(r"[/／]", match)
+                        for part in parts:
+                            # Strip whitespace and hash characters from both ends
+                            clean_part = part.strip().lstrip('#＃').rstrip('#＃').strip()
+                            
+                            if not clean_part:
+                                continue
+                                
+                            # Rule: Game title itself must not contain # or ＃
+                            if '#' in clean_part or '＃' in clean_part:
+                                continue
 
-与えられた動画タイトルのリストから、各タイトルに含まれるゲームタイトルを抽出してください。
+                            # Check if matches any exclude keywords (case-insensitive)
+                            should_exclude = False
+                            clean_part_lower = clean_part.lower()
+                            for kw in exclude_keywords:
+                                kw_clean = kw.strip().lstrip('#＃').rstrip('#＃').strip().lower()
+                                if kw_clean and kw_clean in clean_part_lower:
+                                    should_exclude = True
+                                    break
 
-ルール:
-1. 各入力行に対して、1行で出力してください
-2. ゲームタイトルのみを抽出し、余計な装飾や説明は含めないでください
-3. ゲームタイトルが見つからない場合は「不明」と出力してください
-4. 【】や「」で囲まれた部分にゲームタイトルが含まれることが多いです
-5. シリーズ名やサブタイトルがある場合は、完全なゲームタイトルを出力してください
-6. 「雑談」「朝活」「歌枠」などの配信カテゴリはゲームタイトルではありません
-
-例:
-入力: 【がんばれゴエモン〜宇宙海賊アコギング〜】歯ごたえあり！プレステのゴエモンをやっていくメイド【レトロゲーム】
-出力: がんばれゴエモン〜宇宙海賊アコギング〜
-
-入力: 【雑談】今日も一日やりすごそう氷室【朝活】
-出力: 不明
-
-入力: 【ロックマンX5】完全初見！ついにX5まできた！世界滅亡の危機がくる！【レトロゲーム】
-出力: ロックマンX5
-
-入力: 【歌枠】2025年ありがとう歌枠
-出力: 不明
-"""
-    
-    # Create prompt with all titles
-    prompt = "\n".join(titles)
-    
-    print("Sending request to Gemini API...")
-    
-    try:
-        response = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                temperature=0.3,  # Lower temperature for more consistent extraction
-                top_p=0.95,
-                top_k=64,
-                system_instruction=system_instruction,
-                safety_settings=safety_settings,
-                response_mime_type="text/plain",
-            )
-        )
+                            # Apply replacements (exclude check)
+                            if clean_part in replace_keywords:
+                                clean_part = replace_keywords[clean_part]
+                                
+                            # Skip if it's just a number
+                            if clean_part.isdigit():
+                                continue
+                            
+                            if not should_exclude and clean_part:
+                                game_titles.add(clean_part)
+                                
+                except json.JSONDecodeError:
+                    continue
+                    
+        print(f"Processed {count} videos.")
+                    
+        # Sort results
+        sorted_titles = sorted(list(game_titles))
         
-        result_text = response.text
-        game_titles = result_text.strip().split('\n')
+        # Ensure output directory exists
+        os.makedirs(os.path.dirname(output_file), exist_ok=True)
         
-        # Verify the count matches
-        if len(game_titles) != len(titles):
-            print(f"Warning: Number of game titles ({len(game_titles)}) doesn't match input titles ({len(titles)})")
-        
-        # Sort and deduplicate the game titles (like sort | uniq)
-        unique_game_titles = sorted(set(title.strip() for title in game_titles))
-        
-        # Save the results
         with open(output_file, 'w', encoding='utf-8') as f:
-            for game_title in unique_game_titles:
-                f.write(game_title + '\n')
-        
-        print(f"Saved {len(unique_game_titles)} unique game titles to {output_file} (from {len(game_titles)} total)")
-        return True
+            for title in sorted_titles:
+                f.write(title + "\n")
+                
+        print(f"Successfully extracted {len(sorted_titles)} unique potential game titles to {output_file}")
         
     except Exception as e:
-        if "timeout" in str(e).lower() or "deadline" in str(e).lower():
-            print(f"Error: Request timed out: {e}")
-            sys.exit(75)
-        
-        print(f"Error during generation: {e}")
-        return False
-
+        print(f"An error occurred: {e}")
 
 if __name__ == "__main__":
-    if len(sys.argv) == 1:
-        # Default usage
-        extract_gametitle()
-    elif len(sys.argv) == 2:
-        extract_gametitle(sys.argv[1])
-    elif len(sys.argv) == 3:
-        extract_gametitle(sys.argv[1], sys.argv[2])
-    else:
-        print("Usage: python extract_gametitle.py [input_ndjson_file] [output_file]")
-        print("  Default: python extract_gametitle.py videos/videos.ndjson game_title.txt")
+    main()

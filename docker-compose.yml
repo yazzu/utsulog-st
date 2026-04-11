@@ -7,16 +7,22 @@ services:
       - GEMINI_API_KEY=${GEMINI_API_KEY}
       - VIDEOFILES_DIR=/app/data/videofiles
       - AUDIOS_DIR=/app/data/audios
-      - VIDEOS_NDJSON=/app/data/videos/videos.ndjson # 動画リストNDJSON
-      - SAMBA_VIDEOFILES_DIR=/mnt/miniutsuro/utsulog-data/videofiles # sambaネットワークフォルダ
+      - VIDEOS_NDJSON=${VIDEOS_NDJSON} # 動画リストNDJSON
+      - GAME_TITLE=${GAME_TITLE} # 動画リストNDJSON
+      - DICTIONARY=${DICTIONARY} # 辞書ディレクトリ
+      - SAMBA_VIDEOFILES_DIR=${VIDEOFILES_DIR} # sambaネットワークフォルダ
+      - CHAT_LOGS=${CHAT_LOGS}
+      - EXCLUDE_KEYWORDS=${EXCLUDE_KEYWORDS}
+      - REPLACE_KEYWORDS=${REPLACE_KEYWORDS}
     volumes:
       # 現在のディレクトリをコンテナ内の /app にマウント
       - .:/app
       # Hugging Faceのモデルキャッシュを永続化（再ダウンロード防止）
       - hf_cache:/root/.cache/huggingface
-      - /mnt/f/Dev/utsulog/videofiles:/app/data/videofiles
-      - /mnt/f/Dev/utsulog/videos:/app/data/videos # 動画リストNDJSON保存用
-      - /mnt/miniutsuro/utsulog-data/videofiles:/mnt/miniutsuro/utsulog-data/videofiles:ro # sambaネットワークフォルダ（読み取り専用）
+      - ${HOST_VIDEOFILES_DIR}:/app/data/videofiles
+      - ${VIDEOS_NDJSON}:${VIDEOS_NDJSON}:ro # 動画リストNDJSON保存用
+      - ${VIDEOFILES_DIR}:${VIDEOFILES_DIR}:ro # sambaネットワークフォルダ（読み取り専用）
+      - ${CHAT_LOGS}:${CHAT_LOGS}:ro # sambaネットワークフォルダ（読み取り専用）
     # 起動し続けるように設定
     tty: true
     stdin_open: true

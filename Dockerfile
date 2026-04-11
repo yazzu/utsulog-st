@@ -1,5 +1,5 @@
 # cuDNN 9 を含む NVIDIA 公式イメージを使用
-FROM nvidia/cuda:12.4.1-cudnn-runtime-ubuntu22.04
+FROM nvidia/cuda:12.6.2-cudnn-runtime-ubuntu22.04
 
 # タイムゾーンの設定などを非対話的に行うための設定
 ENV DEBIAN_FRONTEND=noninteractive

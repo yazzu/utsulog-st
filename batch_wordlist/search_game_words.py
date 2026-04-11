@@ -24,17 +24,15 @@ def search_game_words(input_file='game_title.txt', output_dir='dictionary'):
     Search game-specific terminology using Gemini API with Google Search.
     Results are saved to dictionary/{game_title}.txt for each game.
     Skips games that already have a dictionary file.
-    
-    Args:
-        input_file: Path to the game_title.txt file
-        output_dir: Directory to output the extracted game words
     """
     # Check if input file exists
+    input_file = os.environ.get("GAME_TITLE")
     if not os.path.exists(input_file):
         print(f"Error: Input file {input_file} not found.")
         return False
     
     # Create output directory if it doesn't exist
+    output_dir = os.environ.get("DICTIONARY")
     if not os.path.exists(output_dir):
         os.makedirs(output_dir)
         print(f"Created output directory: {output_dir}")
@@ -168,13 +166,4 @@ def search_game_words(input_file='game_title.txt', output_dir='dictionary'):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 1:
-        # Default usage
-        search_game_words()
-    elif len(sys.argv) == 2:
-        search_game_words(sys.argv[1])
-    elif len(sys.argv) == 3:
-        search_game_words(sys.argv[1], sys.argv[2])
-    else:
-        print("Usage: python search_game_words.py [input_file] [output_dir]")
-        print("  Default: python search_game_words.py game_title.txt dictionary")
+    search_game_words()
