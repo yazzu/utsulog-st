@@ -1,8 +1,15 @@
 services:
   utsulog-st:
-    build: .
+    build:
+      context: .
+      # ホストと同じUID/GIDの非rootユーザーをイメージ内に作成する
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
     container_name: utsulog-st
     working_dir: /app
+    # ホストと同じUID/GIDでコンテナを実行し、マウントしたホスト側ファイルがroot所有になるのを防ぐ
+    user: "${UID:-1000}:${GID:-1000}"
     environment:
       - GEMINI_API_KEY=${GEMINI_API_KEY}
       - VIDEOFILES_DIR=/app/data/videofiles
@@ -18,7 +25,7 @@ services:
       # 現在のディレクトリをコンテナ内の /app にマウント
       - .:/app
       # Hugging Faceのモデルキャッシュを永続化（再ダウンロード防止）
-      - hf_cache:/root/.cache/huggingface
+      - hf_cache:/home/appuser/.cache/huggingface
       - ${HOST_VIDEOFILES_DIR}:/app/data/videofiles
       - ${VIDEOS_NDJSON}:${VIDEOS_NDJSON}:ro # 動画リストNDJSON保存用
       - ${VIDEOFILES_DIR}:${VIDEOFILES_DIR}:ro # sambaネットワークフォルダ（読み取り専用）

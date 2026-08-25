@@ -39,5 +39,18 @@ RUN uv pip install --system --no-cache \
     ginza \
     ja_ginza
 
+# ホストとUID/GIDを合わせた非rootユーザーを作成
+# （bind mountしたホスト側ファイルがrootで作成されるのを防ぐ）
+ARG UID=1000
+ARG GID=1000
+RUN groupadd -g ${GID} appuser \
+    && useradd -m -u ${UID} -g ${GID} appuser \
+    && chown -R appuser:appuser /app
+
+# Hugging Faceのモデルキャッシュ置き場を非rootユーザーのホーム配下に変更
+ENV HF_HOME=/home/appuser/.cache/huggingface
+
+USER appuser
+
 # コンテナ起動時のデフォルトコマンド
 CMD ["bash"]

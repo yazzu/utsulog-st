@@ -112,7 +112,7 @@ def generate_content(input_file, system_instruction_file='system_instruction.txt
         start_time = time.time()  # 計測開始
         try:
             response = client.models.generate_content(
-                model="gemini-3-flash-preview",
+                model="gemini-3.7-flash",
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     temperature=1.0,
