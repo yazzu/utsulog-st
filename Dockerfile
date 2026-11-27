@@ -12,6 +12,7 @@ RUN apt-get update && apt-get install -y \
     ffmpeg \
     git \
     curl \
+    awscli \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
@@ -38,6 +39,10 @@ RUN uv pip install --system --no-cache \
     webvtt-py \
     ginza \
     ja_ginza
+
+# Ubuntu 22.04 の apt 版 awscli/botocore は urllib3 2.x と非互換。
+# Python 依存のインストール後に互換版へ固定し、aws コマンドの起動失敗を防ぐ。
+RUN uv pip install --system --no-cache "urllib3<2"
 
 # ホストとUID/GIDを合わせた非rootユーザーを作成
 # （bind mountしたホスト側ファイルがrootで作成されるのを防ぐ）

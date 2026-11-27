@@ -11,6 +11,10 @@ services:
     # ホストと同じUID/GIDでコンテナを実行し、マウントしたホスト側ファイルがroot所有になるのを防ぐ
     user: "${UID:-1000}:${GID:-1000}"
     environment:
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
+      - AWS_SESSION_TOKEN=${AWS_SESSION_TOKEN:-}
+      - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION:-ap-northeast-1}
       - GEMINI_API_KEY=${GEMINI_API_KEY}
       - VIDEOFILES_DIR=/app/data/videofiles
       - AUDIOS_DIR=/app/data/audios
