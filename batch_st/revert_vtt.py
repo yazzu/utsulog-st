@@ -3,7 +3,7 @@ import sys
 import os
 import re
 
-RESTORED_COUNT_THRESHOLD = os.getenv("RESTORED_COUNT_THRESHOLD", 100)
+RESTORED_COUNT_THRESHOLD = int(os.getenv("RESTORED_COUNT_THRESHOLD", "100"))
 
 def parse_tagged_file(path):
     """
@@ -43,35 +43,35 @@ def revert_vtt(original_vtt_path, fixed_txt_path, strip_txt_path, output_vtt_pat
     """
     if not os.path.exists(original_vtt_path):
         print(f"Error: VTT file {original_vtt_path} not found.")
-        return
+        return False
     if not os.path.exists(fixed_txt_path):
         print(f"Error: Fixed text file {fixed_txt_path} not found.")
-        return
+        return False
     if not os.path.exists(strip_txt_path):
         print(f"Error: Strip text file {strip_txt_path} not found.")
-        return
+        return False
     if os.path.exists(output_vtt_path):
         print(f"Error: Output file {output_vtt_path} already exists.")
-        return
+        return False
 
     basename = os.path.splitext(os.path.basename(original_vtt_path))[0]
     strip_map = {}
     if os.path.exists(strip_txt_path):
         strip_map = parse_tagged_file(strip_txt_path)
-        if strip_map is None: return # Error reading
+        if strip_map is None: return False # Error reading
     else:
         print(f"Error: Strip file {strip_txt_path} not found.")
-        return
+        return False
 
     fixed_map = parse_tagged_file(fixed_txt_path)
-    if fixed_map is None: return
+    if fixed_map is None: return False
 
     # Read original VTT
     try:
         vtt = webvtt.read(original_vtt_path)
     except Exception as e:
         print(f"Error reading VTT file: {e}")
-        return
+        return False
 
     updated_count = 0
     restored_count = 0
@@ -105,9 +105,13 @@ def revert_vtt(original_vtt_path, fixed_txt_path, strip_txt_path, output_vtt_pat
             # This implies the strip file provided doesn't match the VTT or something is wrong.
             skipped_count += 1
 
+    if skipped_count:
+        print(f"ERROR: Unmatched lines ({skipped_count}) in VTT: {original_vtt_path}")
+        return False
+
     if restored_count > RESTORED_COUNT_THRESHOLD:
         print(f"WARNING: Too many restored lines ({restored_count} > {RESTORED_COUNT_THRESHOLD}).skipped:{fixed_txt_path}")
-        return
+        return False
 
     vtt.save(output_vtt_path)
     print(f"Saved to {output_vtt_path}")
@@ -115,14 +119,16 @@ def revert_vtt(original_vtt_path, fixed_txt_path, strip_txt_path, output_vtt_pat
     print(f"Updated lines: {updated_count}")
     print(f"Restored lines: {restored_count}")
     print(f"Skipped/Unchanged lines: {skipped_count}")
+    return True
 
 if __name__ == "__main__":
-    if len(sys.argv) < 5:
+    if len(sys.argv) != 5:
         print("Usage: python revert_vtt.py <original_vtt> <fixed_txt> <strip_txt> <output_fixed_vtt>")
         print("  - <original_vtt>: Original VTT file path")
         print("  - <fixed_txt>: Fixed text file path")
         print("  - <strip_txt>: Strip text file path")
         print("  - <output_fixed_vtt>: Output VTT file path")
+        sys.exit(2)
     else:
-        revert_vtt(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4])
+        sys.exit(0 if revert_vtt(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]) else 1)
 

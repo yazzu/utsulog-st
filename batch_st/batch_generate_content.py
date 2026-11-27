@@ -45,6 +45,16 @@ def batch_generate_content(from_dir):
         return
 
     for input_file in strip_files:
+        # Skip early if the output file already exists, avoiding the cost of
+        # spawning a subprocess and importing the heavy google.genai SDK.
+        basename = os.path.splitext(os.path.basename(input_file))[0]
+        if basename.endswith('_strip'):
+            basename = basename[:-6]
+        output_file = os.path.join(os.path.dirname(input_file), f"{basename}_fixed.txt")
+        if os.path.exists(output_file):
+            logging.info(f"Skipping {input_file}: output file {output_file} already exists.")
+            continue
+
         logging.info(f"Processing: {input_file}")
         try:
             # Run generate_content.py as a subprocess
